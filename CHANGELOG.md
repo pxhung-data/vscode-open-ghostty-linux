@@ -1,5 +1,24 @@
 # Change Log
 
+## [0.2.0] - 2026-05-27
+
+### Added
+- New command **Open in Claude Code** (`extension.openGhosttyClaudeCode`),
+  available in the Explorer, editor, editor-tab context menus, and the
+  Command Palette. Launches Ghostty in the target folder and runs the
+  Claude Code CLI automatically.
+- New setting `openGhostty.claudeCodeCommand` (default `claude`) controls
+  what Ghostty runs for the Claude Code command. Arguments are allowed
+  (e.g. `claude --resume`).
+- LICENSE file (MIT) with attribution to upstream authors.
+
+### Changed
+- Run-on-launch commands now go through a login shell
+  (`$SHELL -lc "<command>; exec $SHELL -l"`), so CLIs installed via
+  `npm`/`asdf`/`mise`/`brew` resolve correctly on PATH, and the shell
+  re-execs after the command exits so the window stays open.
+- `repository.url`, `bugs.url`, and `homepage` now point at this fork.
+
 ## [0.1.0] - 2026-05-08
 
 Linux-first rewrite forked from `cyhndaugust/vscode-open-ghostty`.
