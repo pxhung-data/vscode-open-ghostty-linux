@@ -5,6 +5,7 @@ import * as fs from 'fs';
 import * as vscode from 'vscode';
 
 type LaunchSpec = { cmd: string; args: string[] };
+type LaunchOptions = { dirPath: string; runCommand?: string };
 
 function resolveDirectory(target: vscode.Uri | undefined): string | undefined {
   if (target?.fsPath) {
@@ -26,21 +27,34 @@ function resolveDirectory(target: vscode.Uri | undefined): string | undefined {
   return undefined;
 }
 
-function getLaunchSpec(dirPath: string): LaunchSpec {
+function buildRunArgs(runCommand: string): string[] {
+  // Run through a login shell so the user's PATH (and tools like `claude`)
+  // resolve correctly when Ghostty execs the command directly.
+  const shell = process.env.SHELL && process.env.SHELL.trim() !== '' ? process.env.SHELL : '/bin/bash';
+  // Keep the shell alive after the command exits so the window stays open.
+  const wrapped = `${runCommand}; exec ${shell} -l`;
+  return ['-e', shell, '-lc', wrapped];
+}
+
+function getLaunchSpec(options: LaunchOptions): LaunchSpec {
   const config = vscode.workspace.getConfiguration('openGhostty');
   const customPath = config.get<string>('executablePath')?.trim();
   const extraArgs = config.get<string[]>('extraArgs') ?? [];
+  const runArgs = options.runCommand ? buildRunArgs(options.runCommand) : [];
 
   if (process.platform === 'darwin') {
-    return { cmd: 'open', args: ['-a', 'Ghostty', dirPath] };
+    const ghosttyArgs = [`--working-directory=${options.dirPath}`, ...extraArgs, ...runArgs];
+    if (runArgs.length > 0 || extraArgs.length > 0) {
+      return { cmd: 'open', args: ['-na', 'Ghostty', '--args', ...ghosttyArgs] };
+    }
+    return { cmd: 'open', args: ['-a', 'Ghostty', options.dirPath] };
   }
 
   // Linux / other unix-like systems: use Ghostty's --working-directory flag.
-  const wd = `--working-directory=${dirPath}`;
-  if (customPath) {
-    return { cmd: customPath, args: [wd, ...extraArgs] };
-  }
-  return { cmd: 'ghostty', args: [wd, ...extraArgs] };
+  const wd = `--working-directory=${options.dirPath}`;
+  const args = [wd, ...extraArgs, ...runArgs];
+  const cmd = customPath || 'ghostty';
+  return { cmd, args };
 }
 
 function spawnDetached(spec: LaunchSpec): Promise<void> {
@@ -58,8 +72,8 @@ function spawnDetached(spec: LaunchSpec): Promise<void> {
   });
 }
 
-async function launchGhostty(dirPath: string): Promise<void> {
-  const primary = getLaunchSpec(dirPath);
+async function launchGhostty(options: LaunchOptions): Promise<void> {
+  const primary = getLaunchSpec(options);
   try {
     await spawnDetached(primary);
     return;
@@ -70,34 +84,42 @@ async function launchGhostty(dirPath: string): Promise<void> {
   }
 
   // Linux fallback: Flatpak install of Ghostty.
-  const flatpak: LaunchSpec = {
-    cmd: 'flatpak',
-    args: ['run', 'com.mitchellh.ghostty', `--working-directory=${dirPath}`]
-  };
-  await spawnDetached(flatpak);
+  const flatpakArgs = ['run', 'com.mitchellh.ghostty', `--working-directory=${options.dirPath}`];
+  if (options.runCommand) {
+    flatpakArgs.push(...buildRunArgs(options.runCommand));
+  }
+  await spawnDetached({ cmd: 'flatpak', args: flatpakArgs });
+}
+
+async function runOpenGhostty(uri: vscode.Uri | undefined, runCommand?: string): Promise<void> {
+  const dirPath = resolveDirectory(uri);
+  if (!dirPath) {
+    vscode.window.showErrorMessage('Open Ghostty: no folder or file context to open.');
+    return;
+  }
+
+  try {
+    await launchGhostty({ dirPath, runCommand });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    const hint =
+      process.platform === 'linux'
+        ? ' Make sure `ghostty` is on your PATH, install the Flatpak (com.mitchellh.ghostty), or set "openGhostty.executablePath".'
+        : '';
+    vscode.window.showErrorMessage(`Failed to launch Ghostty: ${message}.${hint}`);
+  }
 }
 
 export function activate(context: vscode.ExtensionContext) {
-  const disposable = vscode.commands.registerCommand('extension.openGhostty', async (uri?: vscode.Uri) => {
-    const dirPath = resolveDirectory(uri);
-    if (!dirPath) {
-      vscode.window.showErrorMessage('Open Ghostty: no folder or file context to open.');
-      return;
-    }
+  const openGhostty = vscode.commands.registerCommand('extension.openGhostty', (uri?: vscode.Uri) => runOpenGhostty(uri));
 
-    try {
-      await launchGhostty(dirPath);
-    } catch (err) {
-      const message = err instanceof Error ? err.message : String(err);
-      const hint =
-        process.platform === 'linux'
-          ? ' Make sure `ghostty` is on your PATH, install the Flatpak (com.mitchellh.ghostty), or set "openGhostty.executablePath".'
-          : '';
-      vscode.window.showErrorMessage(`Failed to launch Ghostty: ${message}.${hint}`);
-    }
+  const openClaudeCode = vscode.commands.registerCommand('extension.openGhosttyClaudeCode', (uri?: vscode.Uri) => {
+    const config = vscode.workspace.getConfiguration('openGhostty');
+    const claudeCommand = config.get<string>('claudeCodeCommand')?.trim() || 'claude';
+    return runOpenGhostty(uri, claudeCommand);
   });
 
-  context.subscriptions.push(disposable);
+  context.subscriptions.push(openGhostty, openClaudeCode);
 }
 
 export function deactivate() {}
