@@ -4,10 +4,12 @@ A VS Code extension that opens the current folder, workspace, or selected file's
 
 ## Features
 
-- Right-click any file or folder in the Explorer → **Open in Ghostty**
-- Right-click in the editor or editor tab → **Open in Ghostty**
+- Right-click any file or folder in the Explorer → **Open in Ghostty** or **Open in Claude Code**
+- Right-click in the editor or editor tab → same two commands
+- **Open in Claude Code** launches Ghostty in the target folder and runs the `claude` CLI ([Claude Code](https://docs.claude.com/en/docs/claude-code/overview)) automatically. The exact command is configurable.
 - Falls back to the workspace folder, then the active file's folder, when no URI is supplied (e.g. when invoked from the Command Palette)
 - Spawns Ghostty detached, so closing VS Code does not kill the terminal
+- Run-on-launch commands go through a login shell (`$SHELL -lc`), so tools installed via `npm`/`asdf`/`mise`/`brew` resolve correctly, and the shell re-execs after the command exits so the window stays open
 - Works with both native (`ghostty` on `PATH`) and Flatpak (`com.mitchellh.ghostty`) installs on Linux
 - Still works on macOS via `open -a Ghostty`
 
@@ -44,13 +46,15 @@ flatpak run com.mitchellh.ghostty --working-directory=$HOME
 | --- | --- | --- |
 | `openGhostty.executablePath` | `""` | Absolute path to the Ghostty executable. Leave empty to use `ghostty` from `PATH`. |
 | `openGhostty.extraArgs` | `[]` | Extra CLI flags passed after `--working-directory`. |
+| `openGhostty.claudeCodeCommand` | `"claude"` | Command Ghostty runs when you invoke **Open in Claude Code**. Arguments are allowed (e.g. `claude --resume`). |
 
 Example (`settings.json`):
 
 ```jsonc
 {
   "openGhostty.executablePath": "/usr/bin/ghostty",
-  "openGhostty.extraArgs": ["--class=com.mitchellh.ghostty.vscode"]
+  "openGhostty.extraArgs": ["--class=com.mitchellh.ghostty.vscode"],
+  "openGhostty.claudeCodeCommand": "claude --resume"
 }
 ```
 
@@ -60,6 +64,8 @@ Example (`settings.json`):
 | --- | --- |
 | Linux | `ghostty --working-directory=<dir>` (falls back to `flatpak run com.mitchellh.ghostty …`) |
 | macOS | `open -a Ghostty <dir>` |
+
+When you use **Open in Claude Code**, the launch command additionally appends `-e $SHELL -lc "<claudeCodeCommand>; exec $SHELL -l"`, so the configured CLI runs in a login shell and the window stays open after it exits.
 
 The child process is spawned detached with `stdio: 'ignore'` and `unref()`'d, so the terminal stays alive after VS Code exits.
 
