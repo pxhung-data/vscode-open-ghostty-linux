@@ -119,7 +119,13 @@ export function activate(context: vscode.ExtensionContext) {
     return runOpenGhostty(uri, claudeCommand);
   });
 
-  context.subscriptions.push(openGhostty, openClaudeCode);
+  const openCodex = vscode.commands.registerCommand('extension.openGhosttyCodex', (uri?: vscode.Uri) => {
+    const config = vscode.workspace.getConfiguration('openGhostty');
+    const codexCommand = config.get<string>('codexCommand')?.trim() || 'codex';
+    return runOpenGhostty(uri, codexCommand);
+  });
+
+  context.subscriptions.push(openGhostty, openClaudeCode, openCodex);
 }
 
 export function deactivate() {}

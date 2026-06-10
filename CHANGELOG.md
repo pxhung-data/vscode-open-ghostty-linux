@@ -1,5 +1,15 @@
 # Change Log
 
+## [0.3.0] - 2026-06-10
+
+### Added
+- New command **Open in Codex** (`extension.openGhosttyCodex`), available in
+  the Explorer, editor, and editor-tab context menus. Launches Ghostty in the
+  target folder and runs the OpenAI Codex CLI automatically.
+- New setting `openGhostty.codexCommand` (default `codex`) controls what
+  Ghostty runs for the Codex command. Arguments are allowed
+  (e.g. `codex --model o4-mini`).
+
 ## [0.2.0] - 2026-05-27
 
 ### Added

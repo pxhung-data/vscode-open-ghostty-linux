@@ -3,7 +3,7 @@
   "displayName": "Open with Ghostty (Linux)",
   "description": "Open the current file's folder, workspace folder, or selected directory in Ghostty. Linux-first, also works on macOS.",
   "publisher": "pxhung-data",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "license": "MIT",
   "author": {
     "name": "pxhung-data",
@@ -35,6 +35,10 @@
       {
         "command": "extension.openGhosttyClaudeCode",
         "title": "Open in Claude Code"
+      },
+      {
+        "command": "extension.openGhosttyCodex",
+        "title": "Open in Codex"
       }
     ],
     "menus": {
@@ -46,6 +50,10 @@
         {
           "command": "extension.openGhosttyClaudeCode",
           "group": "navigation@41"
+        },
+        {
+          "command": "extension.openGhosttyCodex",
+          "group": "navigation@42"
         }
       ],
       "editor/context": [
@@ -56,6 +64,10 @@
         {
           "command": "extension.openGhosttyClaudeCode",
           "group": "navigation@41"
+        },
+        {
+          "command": "extension.openGhosttyCodex",
+          "group": "navigation@42"
         }
       ],
       "editor/title/context": [
@@ -64,6 +76,9 @@
         },
         {
           "command": "extension.openGhosttyClaudeCode"
+        },
+        {
+          "command": "extension.openGhosttyCodex"
         }
       ]
     },
@@ -85,6 +100,11 @@
           "type": "string",
           "default": "claude",
           "description": "Command Ghostty runs when you invoke \"Open in Claude Code\". Defaults to `claude` (the Claude Code CLI). Accepts arguments, e.g. `claude --resume`."
+        },
+        "openGhostty.codexCommand": {
+          "type": "string",
+          "default": "codex",
+          "description": "Command Ghostty runs when you invoke \"Open in Codex\". Defaults to `codex` (the OpenAI Codex CLI). Accepts arguments, e.g. `codex --model o4-mini`."
         }
       }
     }
